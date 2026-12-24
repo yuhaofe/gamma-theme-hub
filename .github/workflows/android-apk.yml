@@ -9,39 +9,63 @@ on:
 jobs:
   test-rust:
     name: Rust Core Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - name: Run pure-Rust workspace unit tests
         run: cargo test --workspace
 
   build-android-apk:
     name: Package Android APK (arm64-v8a)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: test-rust
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-nsh
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-      - uses: android-actions/setup-android@v3
-      - name: Install Android SDK 36 & NDK 28
+      - name: Install clang & libclang for QuickJS bindgen
         run: |
-          yes | sdkmanager "platforms;android-36" "build-tools;35.0.1" "ndk;28.2.13676358"
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev
+      - name: Ensure Android SDK 36, Build Tools & NDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER=$(ls "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | head -n 1)
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          yes | "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.1" "platform-tools" > /dev/null || true
+          test -f "$SDK_ROOT/platforms/android-36/android.jar"
+
+          NDK_DIR=$(ls -d "$SDK_ROOT"/ndk/* 2>/dev/null | sort -V | tail -n 1 || true)
+          if [[ -z "$NDK_DIR" ]]; then
+            yes | "$SDKMANAGER" "ndk;28.2.13676358" > /dev/null || true
+            NDK_DIR="$SDK_ROOT/ndk/28.2.13676358"
+          fi
+          echo "Using NDK: $NDK_DIR"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$NDK_DIR" >> "$GITHUB_ENV"
       - uses: native-shell/setup-nsh@v1
       - name: Install NSH Android runtime component
         run: nsh component add android
       - name: Type-check TSX + Rust extension
         run: nsh check
       - name: Package Android APK
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/28.2.13676358
-        run: nsh package --target android --abi arm64-v8a
+        run: nsh package --target android --abi arm64-v8a -v
+      - name: Verify APK output
+        run: ls -lh .nsh/out/*.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
