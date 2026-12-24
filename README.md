@@ -56,3 +56,8 @@ nsh package --target android
 ## Applying Themes on GammaOS
 
 After installing a theme with Gamma Theme Hub, open **Settings › Theme Settings › 3DS Theme** on your GammaOS handheld to select and apply it immediately.
+
+## Documentation
+
+- [开发进展、实战经验与避坑指南 (Dev Log & Lessons Learned)](docs/dev-log-and-lessons.md)
+
