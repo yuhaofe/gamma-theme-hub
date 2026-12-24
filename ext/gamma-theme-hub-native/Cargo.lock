@@ -682,6 +682,7 @@ dependencies = [
  "jni",
  "ndk-context",
  "serde",
+ "serde_json",
  "theme-sources",
  "thiserror 2.0.24",
 ]

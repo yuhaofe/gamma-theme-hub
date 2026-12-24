@@ -16,6 +16,10 @@ A native Android 3DS theme downloader and unpacker for **GammaOS** (3DS Menu The
   - **Stage 2 (`NCCH0 → IVFC/RomFS`)**: Supports unencrypted (`NoCrypto`) and zero-key `FixedCryptoKey` partitions; traverses UTF-16LE RomFS tables and parses hShop File Forwarder `/config.ini`.
   - **Stage 3 (`ZIP → GammaOS Theme`)**: Safely extracts `body_LZ.bin`, `bgm.bcstm`, `info.smdh`, and `preview.png` with Zip-Slip protection and parses 3DS `info.smdh` localized titles.
   - Does **not** bundle any proprietary Nintendo keys or private third-party credentials.
+- **GammaOS Dual-Screen & Top/Bottom Swap (`com.yuhaofe.gammathemehub`)**:
+  - **DualStack Split Mode** (Anbernic RG DS / RG DS Plus): Automatically splits tall DualStack windows 50/50 into a 3DS-style **Display Screen** (live large theme artwork, metadata & download progress) and **Control Screen** (search, lists, actions & inline WebView Turnstile), with configurable hinge gap (`0 / 8 / 16 / 24 px`).
+  - **Hardware Multi-Display Mode** (Retroid Pocket Duo / Duo Lite, AYN Thor, etc.): Automatically drives the secondary physical Android `Display` with a non-focus-stealing native `Presentation` preview synced in real time with cached artwork.
+  - **One-Tap Top/Bottom Screen Swap (`⇄ 交换上下屏`)**: Instantly flips Display/Control screens in DualStack mode or moves the main Activity & secondary `Presentation` across physical displays on 2-display devices.
 - **GammaOS Storage & Naming (`crates/gamma-storage`)**:
   - Preserves CJK Unicode theme names (Chinese / Japanese / Korean) with FAT32/exFAT-safe sanitization and optional `[USA]` / `[EUR]` / `[JPN]` region tags.
   - Atomic staged installation into `<StorageRoot>/Themes/<name>/` (internal storage `/storage/emulated/0/Themes` or removable microSD `/storage/<UUID>/Themes`).
@@ -26,10 +30,13 @@ A native Android 3DS theme downloader and unpacker for **GammaOS** (3DS Menu The
 
 ```text
 gamma-theme-hub/
-├── App.tsx                             # Native Shell TSX entry
+├── App.tsx                             # Native Shell TSX entry (single + DualStack + dual-display layouts)
 ├── App.test.tsx                        # Headless UI tests (`nsh test`)
-├── nsh.json                            # App manifest, capabilities, Android permissions
-├── src/                                # TSX UI pages, components, reactive signals
+├── nsh.json                            # App manifest (`com.yuhaofe.gammathemehub`), capabilities, Android libraries
+├── assets/icon.svg                     # 3DS-inspired vector launcher icon
+├── android/java/.../DualScreenHelper.java  # Zero-dep Android Presentation & display swap helper
+├── scripts/build-android-helper.sh     # Compiles dual-screen.jar against android.jar
+├── src/                                # TSX UI pages, DualPreviewPane, components, reactive signals
 ├── ext/gamma-theme-hub-native/         # Native Shell Rust `nshm` bridge (`ThemeHub`)
 └── crates/
     ├── ctr-unpacker/                   # Pure-Rust CIA / NCCH / RomFS / ZIP / SMDH unpacker

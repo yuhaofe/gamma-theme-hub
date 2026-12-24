@@ -175,3 +175,206 @@ fn check_android_all_files_access() -> std::result::Result<(i32, bool), String> 
 
     Ok((api_level, granted))
 }
+
+/// Physical and logical display topology reported by Android `DisplayManager` / `DualScreenHelper`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DisplayInfo {
+    pub display_count: i32,
+    pub has_secondary_display: bool,
+    pub is_dual_stack_window: bool,
+    pub current_display_id: i32,
+    pub current_width: i32,
+    pub current_height: i32,
+    pub secondary_display_id: i32,
+    pub secondary_width: i32,
+    pub secondary_height: i32,
+    pub secondary_name: String,
+    pub presentation_active: bool,
+    pub device_model: String,
+}
+
+impl Default for DisplayInfo {
+    fn default() -> Self {
+        Self {
+            display_count: 1,
+            has_secondary_display: false,
+            is_dual_stack_window: false,
+            current_display_id: 0,
+            current_width: 0,
+            current_height: 0,
+            secondary_display_id: -1,
+            secondary_width: 0,
+            secondary_height: 0,
+            secondary_name: String::new(),
+            presentation_active: false,
+            device_model: std::env::consts::OS.to_string(),
+        }
+    }
+}
+
+/// Payload synced to the secondary physical display (`ThemePreviewPresentation`) on 2-display devices.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SecondaryPreviewUpdate {
+    pub enabled: bool,
+    pub title: String,
+    pub subtitle: String,
+    pub region_tag: String,
+    pub badges: String,
+    pub status_text: String,
+    pub progress_percent: i32,
+    pub image_path: String,
+}
+
+#[cfg(target_os = "android")]
+fn load_dual_screen_helper_class<'a>(
+    env: &mut jni::JNIEnv<'a>,
+    app_ctx: &jni::objects::JObject<'a>,
+) -> std::result::Result<jni::objects::JClass<'a>, String> {
+    use jni::objects::{JClass, JValue};
+
+    let class_loader = env
+        .call_method(app_ctx, "getClassLoader", "()Ljava/lang/ClassLoader;", &[])
+        .map_err(|e| e.to_string())?
+        .l()
+        .map_err(|e| e.to_string())?;
+    let class_name = env
+        .new_string("com.yuhaofe.gammathemehub.DualScreenHelper")
+        .map_err(|e| e.to_string())?;
+    let cls_obj = env
+        .call_method(
+            &class_loader,
+            "loadClass",
+            "(Ljava/lang/String;)Ljava/lang/Class;",
+            &[JValue::Object(&class_name)],
+        )
+        .map_err(|e| e.to_string())?
+        .l()
+        .map_err(|e| e.to_string())?;
+    Ok(JClass::from(cls_obj))
+}
+
+#[cfg(target_os = "android")]
+pub fn get_display_info() -> DisplayInfo {
+    match get_android_display_info_json() {
+        Ok(json) => serde_json::from_str(&json).unwrap_or_default(),
+        Err(_) => DisplayInfo::default(),
+    }
+}
+
+#[cfg(target_os = "android")]
+fn get_android_display_info_json() -> std::result::Result<String, String> {
+    use jni::objects::{JObject, JValue};
+
+    let ctx = ndk_context::android_context();
+    let vm = unsafe { jni::JavaVM::from_raw(ctx.vm().cast()) }.map_err(|e| e.to_string())?;
+    let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
+    let app_ctx = unsafe { JObject::from_raw(ctx.context().cast()) };
+
+    let helper_cls = load_dual_screen_helper_class(&mut env, &app_ctx)?;
+    let res = env
+        .call_static_method(
+            helper_cls,
+            "getDisplayInfoJson",
+            "(Landroid/content/Context;)Ljava/lang/String;",
+            &[JValue::Object(&app_ctx)],
+        )
+        .map_err(|e| {
+            let _ = env.exception_clear();
+            e.to_string()
+        })?
+        .l()
+        .map_err(|e| e.to_string())?;
+
+    let text: String = env
+        .get_string((&res).into())
+        .map_err(|e| e.to_string())?
+        .into();
+    Ok(text)
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn get_display_info() -> DisplayInfo {
+    DisplayInfo::default()
+}
+
+#[cfg(target_os = "android")]
+pub fn update_secondary_display(payload: &SecondaryPreviewUpdate) -> std::result::Result<bool, String> {
+    use jni::objects::{JObject, JValue};
+
+    let ctx = ndk_context::android_context();
+    let vm = unsafe { jni::JavaVM::from_raw(ctx.vm().cast()) }.map_err(|e| e.to_string())?;
+    let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
+    let app_ctx = unsafe { JObject::from_raw(ctx.context().cast()) };
+
+    let helper_cls = load_dual_screen_helper_class(&mut env, &app_ctx)?;
+    let j_title = env.new_string(&payload.title).map_err(|e| e.to_string())?;
+    let j_subtitle = env.new_string(&payload.subtitle).map_err(|e| e.to_string())?;
+    let j_region = env.new_string(&payload.region_tag).map_err(|e| e.to_string())?;
+    let j_badges = env.new_string(&payload.badges).map_err(|e| e.to_string())?;
+    let j_status = env.new_string(&payload.status_text).map_err(|e| e.to_string())?;
+    let j_image = env.new_string(&payload.image_path).map_err(|e| e.to_string())?;
+
+    let ok = env
+        .call_static_method(
+            helper_cls,
+            "updateSecondaryDisplay",
+            "(Landroid/content/Context;ZLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;)Z",
+            &[
+                JValue::Object(&app_ctx),
+                JValue::Bool(u8::from(payload.enabled)),
+                JValue::Object(&j_title),
+                JValue::Object(&j_subtitle),
+                JValue::Object(&j_region),
+                JValue::Object(&j_badges),
+                JValue::Object(&j_status),
+                JValue::Int(payload.progress_percent),
+                JValue::Object(&j_image),
+            ],
+        )
+        .map_err(|e| {
+            let _ = env.exception_clear();
+            e.to_string()
+        })?
+        .z()
+        .map_err(|e| e.to_string())?;
+    Ok(ok)
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn update_secondary_display(_payload: &SecondaryPreviewUpdate) -> std::result::Result<bool, String> {
+    Ok(false)
+}
+
+#[cfg(target_os = "android")]
+pub fn swap_hardware_displays() -> std::result::Result<bool, String> {
+    use jni::objects::{JObject, JValue};
+
+    let ctx = ndk_context::android_context();
+    let vm = unsafe { jni::JavaVM::from_raw(ctx.vm().cast()) }.map_err(|e| e.to_string())?;
+    let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
+    let app_ctx = unsafe { JObject::from_raw(ctx.context().cast()) };
+
+    let helper_cls = load_dual_screen_helper_class(&mut env, &app_ctx)?;
+    let ok = env
+        .call_static_method(
+            helper_cls,
+            "swapHardwareDisplays",
+            "(Landroid/content/Context;)Z",
+            &[JValue::Object(&app_ctx)],
+        )
+        .map_err(|e| {
+            let _ = env.exception_clear();
+            e.to_string()
+        })?
+        .z()
+        .map_err(|e| e.to_string())?;
+    Ok(ok)
+}
+
+#[cfg(not(target_os = "android"))]
+pub fn swap_hardware_displays() -> std::result::Result<bool, String> {
+    Ok(false)
+}
+

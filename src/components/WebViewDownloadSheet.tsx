@@ -1,6 +1,7 @@
 import { Text, View, WebView } from "nsh";
 import { validateDownloadUrl } from "../bridge";
 import {
+  closeWebViewDownload,
   importLocalThemeFile,
   showToast,
   startDownloadFromVerifiedUrl,
@@ -60,7 +61,7 @@ const HSHOP_LINK_OBSERVER_JS = `
 })();
 `;
 
-export function WebViewDownloadSheet() {
+export function WebViewDownloadSheet(props: { inlinePane?: boolean }) {
   return (
     <>
       {webViewTarget() !== null
@@ -69,23 +70,27 @@ export function WebViewDownloadSheet() {
             return (
               <View
                 class="absolute inset-0 bg-zinc-950"
-                style={{
-                  paddingTop: "env(safe-area-inset-top)",
-                  paddingBottom: "env(safe-area-inset-bottom)",
-                }}
+                style={
+                  props.inlinePane
+                    ? undefined
+                    : {
+                        paddingTop: "env(safe-area-inset-top)",
+                        paddingBottom: "env(safe-area-inset-bottom)",
+                      }
+                }
               >
-                <View class="flex-row items-center justify-between border-b border-zinc-800 bg-zinc-900 px-4 py-3 gap-3">
+                <View class="flex-row items-center justify-between border-b border-zinc-800 bg-zinc-900 px-3 py-2.5 gap-2">
                   <View class="flex-1 gap-0.5">
-                    <Text class="text-sm font-bold text-zinc-100 line-clamp-1">
+                    <Text class="text-xs font-bold text-zinc-100 line-clamp-1">
                       完成验证后自动下载并解包
                     </Text>
                     <Text class="text-xs text-zinc-400 line-clamp-1">
-                      {theme.title} · 请在下方页面完成人机验证
+                      {theme.title} · 请在下方完成人机验证
                     </Text>
                   </View>
                   <View
                     class="rounded-lg bg-zinc-800 px-3 py-1.5"
-                    onPress={() => webViewTarget.set(null)}
+                    onPress={() => closeWebViewDownload()}
                   >
                     <Text class="text-xs font-medium text-zinc-200">关闭</Text>
                   </View>
@@ -118,7 +123,7 @@ export function WebViewDownloadSheet() {
                   }}
                   onDownload={(dl) => {
                     if (dl.state === "finished" && dl.path) {
-                      webViewTarget.set(null);
+                      closeWebViewDownload();
                       void importLocalThemeFile(dl.path, {
                         title: theme.title,
                         regionTag: theme.regionTag,

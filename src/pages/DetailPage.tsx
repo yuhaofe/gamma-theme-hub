@@ -2,11 +2,11 @@ import { Image, Scroll, Text, View } from "nsh";
 import {
   closeThemeDetail,
   detailLoading,
+  openWebViewDownload,
   selectedDetail,
   selectedTheme,
   settings,
   storageInfo,
-  webViewTarget,
 } from "../state";
 
 export function DetailPage() {
@@ -125,7 +125,7 @@ export function DetailPage() {
                   {/* Download & unpack CTA */}
                   <View
                     class="items-center rounded-2xl bg-emerald-600 py-3.5"
-                    onPress={() => webViewTarget.set(display)}
+                    onPress={() => openWebViewDownload(display)}
                   >
                     <Text class="text-base font-bold text-white">
                       下载并自动解包安装

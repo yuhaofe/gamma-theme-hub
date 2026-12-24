@@ -1,8 +1,8 @@
 {
   "name": "Gamma Theme Hub",
-  "id": "io.github.yuhaofe.gammathemehub",
-  "version": "0.1.1",
-  "build": 2,
+  "id": "com.yuhaofe.gammathemehub",
+  "version": "0.2.0",
+  "build": 3,
   "icon": "assets/icon.svg",
   "appearance": "dark",
   "statusBar": {
@@ -38,6 +38,12 @@
         "name": "WRITE_EXTERNAL_STORAGE",
         "maxSdkVersion": 29
       }
+    ],
+    "libraries": [
+      "android/libs/dual-screen.jar"
+    ],
+    "application": [
+      "<provider android:name=\"com.yuhaofe.gammathemehub.DualScreenInitProvider\" android:authorities=\"${applicationId}.dualscreen-init\" android:exported=\"false\"/>"
     ]
   },
   "dependencies": {

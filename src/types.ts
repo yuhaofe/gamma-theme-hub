@@ -4,6 +4,8 @@ export type SortDirection = "descending" | "ascending";
 export type ConflictPolicy = "ask" | "overwrite" | "keep_both";
 export type ConflictResolution = "overwrite" | "keep_both" | "cancel";
 export type AppTab = "browse" | "installed" | "settings";
+export type LayoutModePreference = "auto" | "dual" | "single";
+export type ResolvedDisplayMode = "dual_stack" | "dual_hardware" | "single";
 
 export interface ThemeSummary {
   id: number;
@@ -97,6 +99,33 @@ export interface StorageInfo {
   candidates: StorageCandidate[];
 }
 
+export interface DisplayInfo {
+  displayCount: number;
+  hasSecondaryDisplay: boolean;
+  isDualStackWindow: boolean;
+  currentDisplayId: number;
+  currentWidth: number;
+  currentHeight: number;
+  secondaryDisplayId: number;
+  secondaryWidth: number;
+  secondaryHeight: number;
+  secondaryName: string;
+  presentationActive: boolean;
+  deviceModel: string;
+}
+
+export interface SecondarySyncPayload {
+  enabled: boolean;
+  title?: string;
+  subtitle?: string;
+  regionTag?: string;
+  badges?: string;
+  statusText?: string;
+  progressPercent?: number;
+  imageUrl?: string | null;
+  localImagePath?: string | null;
+}
+
 export interface ConflictPromptState {
   existingFolderName: string;
   existingPath: string;
@@ -109,4 +138,7 @@ export interface AppSettings {
   themesDir: string;
   appendRegionTag: boolean;
   conflictPolicy: ConflictPolicy;
+  layoutMode: LayoutModePreference;
+  swapScreens: boolean;
+  screenGapPx: number;
 }

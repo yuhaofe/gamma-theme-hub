@@ -2,9 +2,11 @@ import { ThemeHub } from "gamma-theme-hub-native";
 import type {
   ConflictPolicy,
   ConflictResolution,
+  DisplayInfo,
   InstalledTheme,
   InstallOutcome,
   RegionSlug,
+  SecondarySyncPayload,
   SortDirection,
   SortField,
   StorageInfo,
@@ -122,6 +124,45 @@ export function getStorageInfo(): StorageInfo {
 
 export function openStorageSettings(): boolean {
   return ThemeHub.openStorageSettings();
+}
+
+export function getDisplayInfo(): DisplayInfo {
+  try {
+    return JSON.parse(ThemeHub.displayInfo()) as DisplayInfo;
+  } catch {
+    return {
+      displayCount: 1,
+      hasSecondaryDisplay: false,
+      isDualStackWindow: false,
+      currentDisplayId: 0,
+      currentWidth: 0,
+      currentHeight: 0,
+      secondaryDisplayId: -1,
+      secondaryWidth: 0,
+      secondaryHeight: 0,
+      secondaryName: "",
+      presentationActive: false,
+      deviceModel: "unknown",
+    };
+  }
+}
+
+export async function syncSecondaryScreen(
+  payload: SecondarySyncPayload,
+): Promise<boolean> {
+  try {
+    return await ThemeHub.syncSecondaryScreen(JSON.stringify(payload));
+  } catch {
+    return false;
+  }
+}
+
+export function swapHardwareDisplays(): boolean {
+  try {
+    return ThemeHub.swapHardwareDisplays();
+  } catch {
+    return false;
+  }
 }
 
 export function formatBytes(bytes: number): string {

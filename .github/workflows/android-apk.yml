@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-rust:
     name: Rust Core Tests
@@ -57,6 +61,8 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$NDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$NDK_DIR" >> "$GITHUB_ENV"
+      - name: Build Android dual-screen Java helper JAR
+        run: bash scripts/build-android-helper.sh
       - uses: native-shell/setup-nsh@v1
       - name: Install NSH Android runtime component
         run: nsh component add android

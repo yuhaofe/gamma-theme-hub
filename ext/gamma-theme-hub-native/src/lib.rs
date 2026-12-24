@@ -10,7 +10,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use ctr_unpacker::unpack_theme_file;
 use gamma_storage::android_bridge::{
-    StoragePermissionStatus, check_storage_permission, open_storage_permission_settings,
+    SecondaryPreviewUpdate, StoragePermissionStatus, check_storage_permission, get_display_info,
+    open_storage_permission_settings, swap_hardware_displays, update_secondary_display,
 };
 use gamma_storage::installer::{
     ConflictPolicy, ConflictResolution, InstallMetadata, InstallOutcome, install_unpacked_theme,
@@ -491,5 +492,131 @@ impl ThemeHub {
     /// Opens Android's "All Files Access" settings page so the user can grant `MANAGE_EXTERNAL_STORAGE`.
     pub fn open_storage_settings() -> Result<bool, String> {
         open_storage_permission_settings().map(|_| true)
+    }
+
+    /// Returns Android display topology (`displayCount`, `hasSecondaryDisplay`, `isDualStackWindow`, etc.).
+    pub fn display_info() -> String {
+        serde_json::to_string(&get_display_info()).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    /// Syncs the currently focused theme preview & progress to a secondary physical display (`Presentation`)
+    /// on 2-display GammaOS handhelds. Downloads and caches remote preview PNGs on disk when needed.
+    pub async fn sync_secondary_screen(payload_json: String) -> Result<bool, String> {
+        #[derive(Debug, Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct SecondarySyncRequest {
+            enabled: bool,
+            #[serde(default)]
+            title: String,
+            #[serde(default)]
+            subtitle: String,
+            #[serde(default)]
+            region_tag: String,
+            #[serde(default)]
+            badges: String,
+            #[serde(default)]
+            status_text: String,
+            #[serde(default = "default_neg_one")]
+            progress_percent: i32,
+            #[serde(default)]
+            image_url: Option<String>,
+            #[serde(default)]
+            local_image_path: Option<String>,
+        }
+        fn default_neg_one() -> i32 {
+            -1
+        }
+
+        run_blocking(move || {
+            let req: SecondarySyncRequest =
+                serde_json::from_str(&payload_json).map_err(|e| format!("invalid payload: {e}"))?;
+
+            if !req.enabled {
+                let clear = SecondaryPreviewUpdate {
+                    enabled: false,
+                    progress_percent: -1,
+                    ..SecondaryPreviewUpdate::default()
+                };
+                return update_secondary_display(&clear);
+            }
+
+            let info = get_display_info();
+            if !info.has_secondary_display {
+                return Ok(false);
+            }
+
+            let resolved_image_path = if let Some(local) = req.local_image_path
+                && !local.trim().is_empty()
+                && Path::new(&local).is_file()
+            {
+                local
+            } else if let Some(url) = req.image_url
+                && !url.trim().is_empty()
+            {
+                cache_preview_image(&url).unwrap_or_default()
+            } else {
+                String::new()
+            };
+
+            let update = SecondaryPreviewUpdate {
+                enabled: true,
+                title: req.title,
+                subtitle: req.subtitle,
+                region_tag: req.region_tag,
+                badges: req.badges,
+                status_text: req.status_text,
+                progress_percent: req.progress_percent,
+                image_path: resolved_image_path,
+            };
+            update_secondary_display(&update)
+        })
+        .await
+    }
+
+    /// Swaps the main Activity and secondary Presentation between physical displays on 2-display devices.
+    pub fn swap_hardware_displays() -> Result<bool, String> {
+        swap_hardware_displays()
+    }
+}
+
+fn cache_preview_image(url: &str) -> Option<String> {
+    use std::collections::hash_map::DefaultHasher;
+    use std::hash::{Hash, Hasher};
+
+    let mut hasher = DefaultHasher::new();
+    url.hash(&mut hasher);
+    let key = format!("{:016x}.png", hasher.finish());
+
+    let dir = std::env::temp_dir().join("gamma-theme-hub-previews");
+    std::fs::create_dir_all(&dir).ok()?;
+    let path = dir.join(key);
+
+    if let Ok(meta) = std::fs::metadata(&path)
+        && meta.len() > 0
+    {
+        return Some(path.to_string_lossy().to_string());
+    }
+
+    let rt = HubRuntime::global();
+    let bytes = rt.tokio.block_on(async {
+        let resp = rt.hshop.http().get(url).send().await.ok()?;
+        if resp.status().is_success() {
+            resp.bytes().await.ok()
+        } else {
+            None
+        }
+    })?;
+
+    if bytes.is_empty() {
+        return None;
+    }
+
+    let tmp = dir.join(format!(".tmp_{}", std::process::id()));
+    std::fs::write(&tmp, &bytes).ok()?;
+    let _ = std::fs::rename(&tmp, &path);
+    if path.is_file() {
+        Some(path.to_string_lossy().to_string())
+    } else {
+        None
     }
 }

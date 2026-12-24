@@ -1,7 +1,7 @@
 # Gamma Theme Hub — 开发进展、实战经验与避坑指南
 
 > 维护日期：2026-12-24  
-> 当前版本：`v0.1.0`（首个可安装 Android `arm64-v8a` APK 已通过 GitHub Actions 构建产出）  
+> 当前版本：`v0.2.0`（包名 `com.yuhaofe.gammathemehub`，支持 GammaOS 双屏上下展示与交换）  
 > 仓库地址：https://github.com/yuhaofe/gamma-theme-hub
 
 ---
@@ -12,10 +12,11 @@
 | --- | --- | --- | --- |
 | 阶段 0：方案调研与规划 | GammaOS Wiki 规范、hShop/`3hs` 源码分析、Project_CTR CIA 结构、Native Shell Android 能力调研 | 已完成 | 规划与调研备忘已同步归档至 Google Drive `01_Planning/` 与 `02_References/` |
 | 阶段 1：纯 Rust 解包引擎 | `crates/ctr-unpacker`：CIA → NCCH0 → IVFC/RomFS → Forwarder/ZIP → SMDH | 已完成 | 3 项核心单元测试通过（覆盖 3 级 Forwarder CIA、FixedCryptoKey、加密/Zip-Slip 拦截） |
-| 阶段 2：主题源与存储层 | `crates/theme-sources` & `crates/gamma-storage`：hShop 公开列表/搜索解析、流式下载、Unicode 命名、原子安装与冲突询问、Android JNI 权限桥接 | 已完成 | 6 项核心单元测试通过；`aarch64-linux-android` 交叉编译检查通过 |
+| 阶段 2：主题源与存储层 | `crates/theme-sources` & `crates/gamma-storage`：hShop 公开列表/搜索解析、流式下载、Unicode 命名、原子安装与冲突询问、Android JNI 权限/双屏桥接 | 已完成 | 6 项核心单元测试通过；`aarch64-linux-android` 交叉编译检查通过 |
 | 阶段 3：Native Shell 混合 UI | `ext/gamma-theme-hub-native` + `src/` TSX 页面（发现页、预览详情、WebView 验证抽屉、已安装管理、设置页） | 已完成 | `nsh check` 0 错误、`nsh test` 无界面 UI 测试通过 |
-| 阶段 4：Android CI 自动构建 | `.github/workflows/android-apk.yml`：Rust 测试 + NSH Check + `arm64-v8a` APK 打包 | 已完成 | 产出约 12.9 MB 签名 APK，已转存至 Google Drive `04_Releases/` |
-| 阶段 5：真机验证与二期演进 | GammaOS 实机测试、多主题源（如 Theme Plaza）、手柄焦点导航、正式 Keystore 签名 | 待进行 | 待掌机侧载实测反馈后迭代 |
+| 阶段 4：GammaOS 双屏适配与图标修复 | 包名定为 `com.yuhaofe.gammathemehub` + SVG 桌面图标；同时适配 **DualStack 上下分屏** 与 **双物理屏原生 `Presentation`**，支持一键交换上下屏 | 已完成 | 零第三方依赖 Java 辅助库 (`dual-screen.jar`) + TSX 双屏操作逻辑 |
+| 阶段 5：Android CI 自动构建 | `.github/workflows/android-apk.yml`：Java 辅助库编译 + Rust 测试 + NSH Check + `arm64-v8a` APK 打包 | 已完成 | 产出 `arm64-v8a` 签名 APK 并归档至 Google Drive `04_Releases/` |
+| 阶段 6：真机验证与二期演进 | GammaOS 双屏实机测试、多主题源（如 Theme Plaza）、手柄焦点导航、正式 Keystore 签名 | 待进行 | 待掌机侧载实测反馈后迭代 |
 
 ---
 
@@ -72,7 +73,16 @@
 - **原因**：
   1. `v0.1.0` 使用了 `com.gammaos.themehub` 包名，撞上了 GammaOS Nano 的系统应用默认排除规则（`com.gammaos.*` 被视作内部系统组件隐藏，除非手动开启 **Show All Apps**）；
   2. `v0.1.0` 未在 `nsh.json` 中配置 `"icon"`，导致生成的 `AndroidManifest.xml` 缺少 `android:icon` 属性。
-- **解法**：`v0.1.1` 将包名改为 `io.github.yuhaofe.gammathemehub` 并添加 `assets/icon.svg` 图标；此外在 GammaOS 中侧载安装新 APK 后，如未即时刷新，可在 `Applications` 按 **X / Start › Refresh Applications List** 立即重新扫描。
+- **解法**：`v0.2.0` 将包名正式定为 `com.yuhaofe.gammathemehub` 并添加 `assets/icon.svg` 图标；此外在 GammaOS 中侧载安装新 APK 后，如未即时刷新，可在 `Applications` 按 **X / Start › Refresh Applications List** 立即重新扫描。
+
+### 7. GammaOS 双屏掌机双架构适配（DualStack + 双物理屏 `Presentation`）
+- **调研结论**：GammaOS 在不同双屏掌机上存在两种截然不同的双屏呈现机制：
+  1. **DualStack 纵向单逻辑屏**（如 Anbernic RG DS `640×960` / RG DS Plus `1024×1536`）：GammaOS 将物理上下屏合并为一个纵向长窗口（高宽比约 `1.05~1.78`），上半区为上屏，下半区为下触控屏。
+  2. **独立双 Android `Display`**（如 Retroid Pocket Duo / Duo Lite `1920×1080 + 1280×960`、AYN Thor、或未启用 DualStack 的 RG DS）：`DisplayManager.getDisplays()` 暴露 2 块独立屏幕。
+- **工程解法**：
+  - **零依赖 Java 辅助库 (`android/java/.../DualScreenHelper.java` → `android/libs/dual-screen.jar`)**：通过 `nsh.json` 的 `android.libraries` 与早期 `ContentProvider` (`DualScreenInitProvider`) 在 `AppActivity` 启动前注册 `ActivityLifecycleCallbacks`；Rust 侧经由 `app_ctx.getClassLoader().loadClass(...)`（避开 Rust 线程直接 `FindClass` 找不到应用类的 JNI 坑）安全调用。
+  - **DualStack 模式**：TSX 自动识别或手动切换为 50%/50% 上下分屏（支持 `0 / 8 / 16 / 24 px` 中缝留白），默认**上屏为 3DS 大图预览展示屏、下屏为触控列表与操作屏**；在浏览/已安装列表点选主题即实时同步预览，点击「下载」直接在下屏弹出内嵌 WebView 验证，上屏保持主题预览与操作提示不遮挡；点击 **⇄ 交换上下屏** 毫秒级互换上下屏分工。
+  - **双物理屏模式**：主屏承载交互操作界面，副屏自动拉起 `ThemePreviewPresentation`（带 `FLAG_NOT_FOCUSABLE` 防止抢占手柄/按键焦点），由 Rust 异步下载并缓存预览图到本地后传给副屏无 OOM 渲染；点击 **⇄ 交换上下屏** 通过 `ActivityOptions.setLaunchDisplayId(otherDisplayId)` 将主 Activity 与副屏 Presentation 互换屏幕。
 
 ---
 
