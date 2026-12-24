@@ -67,6 +67,13 @@
 - Android 11+（API 30+）直接向 `/storage/emulated/0/Themes` 或外置 SD 卡写文件需 `MANAGE_EXTERNAL_STORAGE`。
 - 在 `nsh.json` 的 `android.permissions` 中声明权限后，Rust 侧直接复用 Native Shell 已初始化的 `ndk_context::android_context()` + `jni` 调用 `Environment.isExternalStorageManager()` 与 `Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION`（带 `FLAG_ACTIVITY_NEW_TASK`），无需额外编写 Java/Kotlin 胶水库即可在纯 Rust 内完成检测与跳转。
 
+### 6. GammaOS 桌面看不到 App 图标入口（真机实测踩坑）
+- **现象**：安装 `v0.1.0` APK 后通过 MiXplorer 可以正常启动，但在 GammaOS Nano 的 `Games > Applications` 列表中看不到图标。
+- **原因**：
+  1. `v0.1.0` 使用了 `com.gammaos.themehub` 包名，撞上了 GammaOS Nano 的系统应用默认排除规则（`com.gammaos.*` 被视作内部系统组件隐藏，除非手动开启 **Show All Apps**）；
+  2. `v0.1.0` 未在 `nsh.json` 中配置 `"icon"`，导致生成的 `AndroidManifest.xml` 缺少 `android:icon` 属性。
+- **解法**：`v0.1.1` 将包名改为 `io.github.yuhaofe.gammathemehub` 并添加 `assets/icon.svg` 图标；此外在 GammaOS 中侧载安装新 APK 后，如未即时刷新，可在 `Applications` 按 **X / Start › Refresh Applications List** 立即重新扫描。
+
 ---
 
 ## 四、构建与 GitHub Actions CI 排坑记录

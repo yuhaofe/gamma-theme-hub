@@ -1,8 +1,9 @@
 {
   "name": "Gamma Theme Hub",
-  "id": "com.gammaos.themehub",
-  "version": "0.1.0",
-  "build": 1,
+  "id": "io.github.yuhaofe.gammathemehub",
+  "version": "0.1.1",
+  "build": 2,
+  "icon": "assets/icon.svg",
   "appearance": "dark",
   "statusBar": {
     "foreground": "light"
