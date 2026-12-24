@@ -1,0 +1,13 @@
+[package]
+name = "ctr-unpacker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Pure-Rust 3DS theme CIA/NCCH/RomFS/ZIP/SMDH unpacker for GammaOS"
+
+[dependencies]
+aes.workspace = true
+ctr.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+zip.workspace = true

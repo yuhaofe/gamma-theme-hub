@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/ctr-unpacker",
+    "crates/theme-sources",
+    "crates/gamma-storage",
+]
+exclude = [
+    "ext/gamma-theme-hub-native",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.dependencies]
+aes = "0.8"
+ctr = "0.9"
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "stream", "gzip"] }
+scraper = "0.22"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "fs", "io-util"] }
+futures-util = "0.3"
+url = "2"
+tempfile = "3"

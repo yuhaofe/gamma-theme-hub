@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "packages": [
+    {
+      "name": "gamma-theme-hub-native",
+      "version": "0.1.0",
+      "path": "ext/gamma-theme-hub-native",
+      "module": "gamma-theme-hub-native"
+    }
+  ]
+}

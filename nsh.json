@@ -1,0 +1,47 @@
+{
+  "name": "Gamma Theme Hub",
+  "id": "com.gammaos.themehub",
+  "version": "0.1.0",
+  "build": 1,
+  "appearance": "dark",
+  "statusBar": {
+    "foreground": "light"
+  },
+  "capabilities": {
+    "network": {
+      "hosts": [
+        "hshop.erista.me",
+        "*.erista.me"
+      ]
+    },
+    "webview": {
+      "hosts": [
+        "hshop.erista.me",
+        "*.erista.me",
+        "challenges.cloudflare.com",
+        "*.cloudflare.com"
+      ]
+    },
+    "statusBar": true
+  },
+  "android": {
+    "minSdk": 26,
+    "targetSdk": 36,
+    "permissions": [
+      "MANAGE_EXTERNAL_STORAGE",
+      {
+        "name": "READ_EXTERNAL_STORAGE",
+        "maxSdkVersion": 32
+      },
+      {
+        "name": "WRITE_EXTERNAL_STORAGE",
+        "maxSdkVersion": 29
+      }
+    ]
+  },
+  "dependencies": {
+    "gamma-theme-hub-native": {
+      "path": "ext/gamma-theme-hub-native"
+    }
+  }
+}

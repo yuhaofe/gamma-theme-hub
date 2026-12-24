@@ -1,0 +1,19 @@
+[package]
+name = "gamma-storage"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "GammaOS 3DS Themes directory scanner, atomic installer with conflict prompts, and Android storage bridge"
+
+[dependencies]
+ctr-unpacker = { path = "../ctr-unpacker" }
+theme-sources = { path = "../theme-sources" }
+serde.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"
+
+[dev-dependencies]
+tempfile.workspace = true

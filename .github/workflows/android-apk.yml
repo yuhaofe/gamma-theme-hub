@@ -1,0 +1,49 @@
+name: Build & Test Android APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-rust:
+    name: Rust Core Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run pure-Rust workspace unit tests
+        run: cargo test --workspace
+
+  build-android-apk:
+    name: Package Android APK (arm64-v8a)
+    runs-on: ubuntu-latest
+    needs: test-rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK 36 & NDK 28
+        run: |
+          yes | sdkmanager "platforms;android-36" "build-tools;35.0.1" "ndk;28.2.13676358"
+      - uses: native-shell/setup-nsh@v1
+      - name: Install NSH Android runtime component
+        run: nsh component add android
+      - name: Type-check TSX + Rust extension
+        run: nsh check
+      - name: Package Android APK
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/28.2.13676358
+        run: nsh package --target android --abi arm64-v8a
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamma-theme-hub-android-arm64
+          path: .nsh/out/*.apk
