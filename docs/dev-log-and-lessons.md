@@ -1,7 +1,7 @@
 # Gamma Theme Hub — 开发进展、实战经验与避坑指南
 
-> 维护日期：2026-12-24  
-> 当前版本：`v0.2.0`（包名 `com.yuhaofe.gammathemehub`，支持 GammaOS 双屏上下展示与交换）  
+> 维护日期：2026-12-25  
+> 当前开发分支：`feat/compose-dual-screen`（`v0.3.0-beta.1`，正式发版前不合并入 `main`）  
 > 仓库地址：https://github.com/yuhaofe/gamma-theme-hub
 
 ---
@@ -10,13 +10,12 @@
 
 | 阶段 | 内容 | 状态 | 说明 |
 | --- | --- | --- | --- |
-| 阶段 0：方案调研与规划 | GammaOS Wiki 规范、hShop/`3hs` 源码分析、Project_CTR CIA 结构、Native Shell Android 能力调研 | 已完成 | 规划与调研备忘已同步归档至 Google Drive `01_Planning/` 与 `02_References/` |
+| 阶段 0：方案调研与规划 | GammaOS Wiki 规范、hShop/`3hs` 源码分析、Project_CTR CIA 结构、双屏技术方案对比 | 已完成 | 规划与调研备忘已同步归档至 Google Drive `01_Planning/` 与 `02_References/` |
 | 阶段 1：纯 Rust 解包引擎 | `crates/ctr-unpacker`：CIA → NCCH0 → IVFC/RomFS → Forwarder/ZIP → SMDH | 已完成 | 3 项核心单元测试通过（覆盖 3 级 Forwarder CIA、FixedCryptoKey、加密/Zip-Slip 拦截） |
-| 阶段 2：主题源与存储层 | `crates/theme-sources` & `crates/gamma-storage`：hShop 公开列表/搜索解析、流式下载、Unicode 命名、原子安装与冲突询问、Android JNI 权限/双屏桥接 | 已完成 | 6 项核心单元测试通过；`aarch64-linux-android` 交叉编译检查通过 |
-| 阶段 3：Native Shell 混合 UI | `ext/gamma-theme-hub-native` + `src/` TSX 页面（发现页、预览详情、WebView 验证抽屉、已安装管理、设置页） | 已完成 | `nsh check` 0 错误、`nsh test` 无界面 UI 测试通过 |
-| 阶段 4：GammaOS 双屏适配与图标修复 | 包名定为 `com.yuhaofe.gammathemehub` + SVG 桌面图标；同时适配 **DualStack 上下分屏** 与 **双物理屏原生 `Presentation`**，支持一键交换上下屏 | 已完成 | 零第三方依赖 Java 辅助库 (`dual-screen.jar`) + TSX 双屏操作逻辑 |
-| 阶段 5：Android CI 自动构建 | `.github/workflows/android-apk.yml`：Java 辅助库编译 + Rust 测试 + NSH Check + `arm64-v8a` APK 打包 | 已完成 | 产出 `arm64-v8a` 签名 APK 并归档至 Google Drive `04_Releases/` |
-| 阶段 6：真机验证与二期演进 | GammaOS 双屏实机测试、多主题源（如 Theme Plaza）、手柄焦点导航、正式 Keystore 签名 | 待进行 | 待掌机侧载实测反馈后迭代 |
+| 阶段 2：主题源与存储层 | `crates/theme-sources` & `crates/gamma-storage`：hShop 公开列表/搜索解析、流式下载、Unicode 命名、原子安装与冲突询问 | 已完成 | 6 项核心单元测试通过，完全与 UI 框架解耦 |
+| 阶段 3：Native Shell 原型 (`v0.1.0`–`v0.2.0`) | 验证了 TSX + Rust 混合架构、DualStack 分屏及副屏 `Presentation` | 已完成（保留在 `main`） | 实测发现双物理屏要实现双向完整触摸 + 低内存占用 + 手柄导航，原生 Compose 更优 |
+| 阶段 4：迁移至 Kotlin + Compose + 纯 Rust JNI (`v0.3.0-beta.1`) | 新增 `crates/gamma-android-jni`（4.7 MB `libgamma_theme_hub.so`）+ `android-app/` 双 `Activity` 共享 `StateFlow` 双向触控 + 手柄快捷键 | 进行中（`feat/compose-dual-screen`） | 10 项 Rust 单测通过，支持双物理屏双向触控与零重启上下屏交换 |
+| 阶段 5：真机实测与正式合入 `main` | GammaOS 双屏真机验证、Theme Plaza 二期接入、正式 Keystore 签名发版 | 待进行 | 在特性分支实测通过后再合并至 `main` |
 
 ---
 
@@ -83,6 +82,16 @@
   - **零依赖 Java 辅助库 (`android/java/.../DualScreenHelper.java` → `android/libs/dual-screen.jar`)**：通过 `nsh.json` 的 `android.libraries` 与早期 `ContentProvider` (`DualScreenInitProvider`) 在 `AppActivity` 启动前注册 `ActivityLifecycleCallbacks`；Rust 侧经由 `app_ctx.getClassLoader().loadClass(...)`（避开 Rust 线程直接 `FindClass` 找不到应用类的 JNI 坑）安全调用。
   - **DualStack 模式**：TSX 自动识别或手动切换为 50%/50% 上下分屏（支持 `0 / 8 / 16 / 24 px` 中缝留白），默认**上屏为 3DS 大图预览展示屏、下屏为触控列表与操作屏**；在浏览/已安装列表点选主题即实时同步预览，点击「下载」直接在下屏弹出内嵌 WebView 验证，上屏保持主题预览与操作提示不遮挡；点击 **⇄ 交换上下屏** 毫秒级互换上下屏分工。
   - **双物理屏模式**：主屏承载交互操作界面，副屏自动拉起 `ThemePreviewPresentation`（带 `FLAG_NOT_FOCUSABLE` 防止抢占手柄/按键焦点），由 Rust 异步下载并缓存预览图到本地后传给副屏无 OOM 渲染；点击 **⇄ 交换上下屏** 通过 `ActivityOptions.setLaunchDisplayId(otherDisplayId)` 将主 Activity 与副屏 Presentation 互换屏幕。
+
+### 8. 架构升级：从 NSH 迁移至 Kotlin + Jetpack Compose 双 Activity + 纯 Rust JNI (`feat/compose-dual-screen`)
+- **迁移背景**：
+  - 在双物理屏（Retroid Pocket Duo / Duo Lite、AYN Thor、RG DS 等）上，`Presentation` 对 WebView/软键盘/焦点交互支持有限；若在 NSH 中开两个 `NshView`，则会常驻双 QuickJS VM 与双渲染引擎，对 1~3GB RAM 掌机内存压力大，且跨屏状态需要跨 VM 同步。
+  - 得益于前期已将核心解包、hShop 解析和 GammaOS 存储完全隔离为纯 Rust Workspace，仅新增薄 JNI 桥 `crates/gamma-android-jni`（生成 4.7 MB、16KB 页对齐的 `libgamma_theme_hub.so`）即可 100% 复用所有核心逻辑。
+- **核心收益**：
+  1. **双物理屏双向完整触摸**：`MainActivity` 与 `SecondaryActivity` 同进程共享单一 `ThemeHubStore`（`StateFlow`），两块屏幕都是完整 Compose Activity，均可直接触摸、切主题、点下载、唤键盘、跑 WebView。
+  2. **零重启上下屏交换**：翻转 `swapScreens` 布尔状态即可在单帧 Compose 重组中互换主/副屏内容，无需重启或迁移 Activity。
+  3. **原生手柄快捷键**：内置 `D-Pad` 上下切预览、`A` 下载、`X` 交换上下屏、`L1/R1` 切区、`B` 返回。
+  4. **分支规范与构建提速**：开发期统一在 `feat/*` 分支迭代与 CI 出包，真机验证通过后再合入 `main`；移除 NSH/QuickJS 后，CI 构建耗时从 ~11 分钟降至 ~2–3 分钟，APK 体积大幅缩减。
 
 ---
 

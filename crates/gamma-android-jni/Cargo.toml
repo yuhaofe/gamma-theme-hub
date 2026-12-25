@@ -1,0 +1,19 @@
+[package]
+name = "gamma-android-jni"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "JNI bridge exposing pure-Rust hShop client, 3-stage CIA unpacker, and GammaOS storage installer to Kotlin/Compose"
+
+[lib]
+name = "gamma_theme_hub"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ctr-unpacker = { path = "../ctr-unpacker" }
+theme-sources = { path = "../theme-sources" }
+gamma-storage = { path = "../gamma-storage" }
+jni.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true

@@ -235,7 +235,7 @@ dependencies = [
 
 [[package]]
 name = "ctr-unpacker"
-version = "0.1.0"
+version = "0.3.0-beta.1"
 dependencies = [
  "aes",
  "ctr",
@@ -426,8 +426,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "gamma-android-jni"
+version = "0.3.0-beta.1"
+dependencies = [
+ "ctr-unpacker",
+ "gamma-storage",
+ "jni",
+ "serde",
+ "serde_json",
+ "theme-sources",
+ "tokio",
+]
+
+[[package]]
 name = "gamma-storage"
-version = "0.1.0"
+version = "0.3.0-beta.1"
 dependencies = [
  "ctr-unpacker",
  "jni",
@@ -1518,7 +1531,7 @@ dependencies = [
 
 [[package]]
 name = "theme-sources"
-version = "0.1.0"
+version = "0.3.0-beta.1"
 dependencies = [
  "futures-util",
  "reqwest",

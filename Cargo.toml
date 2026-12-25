@@ -4,13 +4,11 @@ members = [
     "crates/ctr-unpacker",
     "crates/theme-sources",
     "crates/gamma-storage",
-]
-exclude = [
-    "ext/gamma-theme-hub-native",
+    "crates/gamma-android-jni",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.3.0-beta.1"
 edition = "2024"
 license = "MIT"
 
@@ -27,3 +25,4 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "fs", 
 futures-util = "0.3"
 url = "2"
 tempfile = "3"
+jni = "0.21"

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 3DS Clamshell Top Screen Frame -->
+    <path
+        android:fillColor="#18181B"
+        android:strokeColor="#34D399"
+        android:strokeWidth="2.5"
+        android:pathData="M26,22 L82,22 Q86,22 86,26 L86,52 Q86,56 82,56 L26,56 Q22,56 22,52 L22,26 Q22,22 26,22 Z" />
+    <!-- Top Screen Emerald Glow -->
+    <path
+        android:fillColor="#10B981"
+        android:pathData="M29,27 L79,27 L79,51 L29,51 Z" />
+    <!-- Download Arrow on Top Screen -->
+    <path
+        android:fillColor="#09090B"
+        android:pathData="M51,31 L57,31 L57,40 L63,40 L54,48 L45,40 L51,40 Z" />
+    <!-- Hinge Bar -->
+    <path
+        android:fillColor="#27272A"
+        android:pathData="M24,57 L84,57 L84,61 L24,61 Z" />
+    <!-- 3DS Bottom Screen Frame -->
+    <path
+        android:fillColor="#18181B"
+        android:strokeColor="#52525B"
+        android:strokeWidth="2"
+        android:pathData="M26,62 L82,62 Q86,62 86,66 L86,84 Q86,88 82,88 L26,88 Q22,88 22,84 L22,66 Q22,62 26,62 Z" />
+    <!-- Bottom Touch Screen Grid Tiles (3DS Home Menu Style) -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M36,68 L44,68 L44,75 L36,75 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M50,68 L58,68 L58,75 L50,75 Z" />
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M64,68 L72,68 L72,75 L64,75 Z" />
+    <path
+        android:fillColor="#27272A"
+        android:pathData="M36,78 L72,78 L72,83 L36,83 Z" />
+    <!-- D-Pad Left -->
+    <path
+        android:fillColor="#A1A1AA"
+        android:pathData="M26,72 L32,72 L32,75 L26,75 Z M27.5,70.5 L30.5,70.5 L30.5,76.5 L27.5,76.5 Z" />
+    <!-- ABXY Right -->
+    <path
+        android:fillColor="#34D399"
+        android:pathData="M78,70 a2,2 0 1,0 0.01,0 Z" />
+    <path
+        android:fillColor="#F43F5E"
+        android:pathData="M81,73 a2,2 0 1,0 0.01,0 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M78,76 a2,2 0 1,0 0.01,0 Z" />
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M75,73 a2,2 0 1,0 0.01,0 Z" />
+</vector>
